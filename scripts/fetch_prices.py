@@ -94,7 +94,14 @@ def request_with_retry(label: str, fn, ok=lambda r: r.status_code == 200, waits=
         last = {503: "site unavailable (503)", 502: "site error (502)", 504: "site timed out (504)",
                 429: "too many requests (429)", 403: "blocked (403)"}.get(code, f"HTTP {code}")
         if code == 200:
-            last = "bot check page"
+            body = (getattr(r, "text", "") or "")[:20000]
+            where = str(getattr(r, "url", ""))
+            if re.search(r"queue-it|queueit|waiting ?room|you are now in line|in the queue", body + where, re.I):
+                last = "waiting-room queue (site busy)"
+            elif re.search(r"incapsula|imperva|_incap_|captcha", body, re.I):
+                last = "bot check page"
+            else:
+                last = "unexpected page (bot check or busy)"
         if code in (400, 401, 404):
             break  # retrying won't help
     raise StoreUnavailable(last or "no response")
