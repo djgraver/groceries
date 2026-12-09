@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-09T01:53:56+00:00",
+ "generatedAt": "2026-12-09T02:02:49+00:00",
  "weekStart": "2026-12-09",
  "weekEnd": "2026-12-15",
  "postcode": "7009",
@@ -147,8 +147,8 @@
  ],
  "stores": {
   "coles": {
-   "ok": true,
-   "error": null,
+   "ok": false,
+   "error": "Coles homepage blocked or changed (HTTP 200, no buildId); probably bot protection",
    "items": {
     "full-cream-milk-2l": {
      "id": "439693",
@@ -377,7 +377,9 @@
    },
    "fetchedAt": "2026-12-09T01:53:55+00:00",
    "storeId": null,
-   "storeName": "Coles Northgate"
+   "storeName": "Coles Northgate",
+   "stale": true,
+   "lastAttempt": "2026-12-09T02:02:49+00:00"
   },
   "woolworths": {
    "ok": false,
@@ -387,7 +389,7 @@
    "storeId": null,
    "storeName": "Woolworths Northgate",
    "stale": true,
-   "lastAttempt": "2026-12-09T01:53:56+00:00"
+   "lastAttempt": "2026-12-09T02:02:49+00:00"
   }
  }
 }
