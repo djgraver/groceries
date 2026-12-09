@@ -74,12 +74,14 @@ def describe(e: Exception) -> str:
     return f"{type(e).__name__}: {text[:150]}"
 
 
-def request_with_retry(label: str, fn, ok=lambda r: r.status_code == 200, waits=(0, 15, 45)):
+def request_with_retry(label: str, fn, ok=lambda r: r.status_code == 200, waits=None):
     """Call fn() until ok(response). Retries server errors, rate limits and bot checks with backoff."""
     last = None
+    waits = waits if waits is not None else [0] + list(PACING["retryWaits"])
     for i, wait in enumerate(waits):
         if wait:
-            log(f"  {label}: {last}, trying again in {wait}s...")
+            wait = round(wait * random.uniform(0.8, 1.2))
+            log(f"  {label}: {last}, trying again in {wait // 60}m {wait % 60}s...")
             time.sleep(wait)
         try:
             r = fn()
@@ -116,8 +118,19 @@ def save_cookies(session, store: str):
         debug("cookie save failed:", e)
 
 
-def pause():
-    time.sleep(random.uniform(1.5, 3.0))  # gentle pacing so the stores' bot filters don't trip
+PACING = {"minDelay": 5, "maxDelay": 15, "longPauseEvery": 5, "longPause": [20, 45],
+          "betweenStores": [30, 90], "retryWaits": [60, 180, 300]}
+
+
+def pause(count: int = 0):
+    """Slow, uneven pacing like a person browsing, so a run never looks like a burst of traffic."""
+    lo, hi = PACING["minDelay"], PACING["maxDelay"]
+    wait = random.uniform(lo, hi)
+    every = PACING.get("longPauseEvery") or 0
+    if every and count and count % every == 0:
+        wait += random.uniform(*PACING["longPause"])
+    debug(f"  waiting {wait:.0f}s")
+    time.sleep(wait)
 
 
 def new_session():
@@ -237,7 +250,7 @@ class Coles:
         url = f"{self.BASE}/_next/data/{self.build_id}/en/search/products.json"
         r = request_with_retry("Coles search", lambda: self.s.get(
             url, params={"q": term}, timeout=30, headers={"Accept": "application/json", "x-nextjs-data": "1"}),
-            ok=lambda r: r.status_code == 200 and r.text.lstrip().startswith("{"), waits=(0, 10))
+            ok=lambda r: r.status_code == 200 and r.text.lstrip().startswith("{"), waits=[0, 30, 90])
         data = r.json()
         self.seen_store_ids.update(str(v) for v in find_keys(data, re.compile(r"store_?id", re.I)))
         results = (data.get("pageProps", {}).get("searchResults", {}) or {}).get("results", []) or []
@@ -336,7 +349,7 @@ class Woolworths:
         r = request_with_retry("Woolworths search", lambda: self.s.post(
             self.BASE + "/apis/ui/Search/products", json=body, timeout=30,
             headers={"Accept": "application/json", "Content-Type": "application/json",
-                     "Origin": self.BASE, "Referer": self.BASE + "/"}), waits=(0, 10))
+                     "Origin": self.BASE, "Referer": self.BASE + "/"}), waits=[0, 30, 90])
         out = []
         for group in r.json().get("Products") or []:
             for p in group.get("Products") or ([group] if group.get("Stockcode") else []):
@@ -391,7 +404,10 @@ def run_store(name: str, client, items: list[dict], previous: dict) -> dict:
         result["storeId"] = client.store_id
         result["storeName"] = getattr(client, "store_name", None) or result["storeName"]
         failures = 0
-        for it in items:
+        pause()  # don't search straight after loading the homepage
+        order = list(items)
+        random.shuffle(order)  # different order each run
+        for n, it in enumerate(order, 1):
             pinned = it["colesId"] if name == "coles" else it["woolworthsId"]
             try:
                 prod = None
@@ -402,13 +418,19 @@ def run_store(name: str, client, items: list[dict], previous: dict) -> dict:
                 if prod:
                     prod["matchedBy"] = "pinned id" if pinned and prod["id"] == str(pinned) else "search"
                     result["items"][it["key"]] = prod
+                    tag = " (special)" if prod.get("onSpecial") else ""
+                    log(f"  [{n}/{len(order)}] {it['name']}: ${prod['price']:.2f}{tag}" if prod.get("price") is not None
+                        else f"  [{n}/{len(order)}] {it['name']}: no price")
+                else:
+                    log(f"  [{n}/{len(order)}] {it['name']}: not found")
             except Exception as e:  # noqa: BLE001
                 failures += 1
                 log(f"  {it['name']}: skipped ({describe(e)})")
                 debug(traceback.format_exc())
                 if failures >= 3 and not result["items"]:
                     raise StoreUnavailable(f"searches failing ({describe(e)})") from e
-            pause()
+            if n < len(order):
+                pause(n)
         if getattr(client, "seen_store_ids", None):
             result["storeIdsInResponses"] = sorted(client.seen_store_ids)[:10]
             debug(f"{name}: store ids seen in responses: {result['storeIdsInResponses']}")
@@ -449,6 +471,9 @@ def main(argv: list[str]) -> int:
     items = load_items()
     prev = read_json(PRICES, {})
     prev_stores = prev.get("stores", {})
+    PACING.update(cfg.get("pacing") or {})
+    if "--fast" in argv:  # for testing only
+        PACING.update(minDelay=1, maxDelay=2, longPauseEvery=0, betweenStores=[1, 2])
     tz = ZoneInfo(cfg.get("timezone", "Australia/Hobart"))
     now = dt.datetime.now(tz)
     week = specials_week_start(now).isoformat()
@@ -461,6 +486,10 @@ def main(argv: list[str]) -> int:
             continue
         client = Coles(cfg.get("coles", {})) if name == "coles" else \
             Woolworths(cfg.get("woolworths", {}), cfg.get("postcode", "7009"))
+        if stores and any(not only or n in only for n in stores if n != name):
+            gap = random.uniform(*PACING["betweenStores"])
+            log(f"(waiting {gap:.0f}s before the next store)")
+            time.sleep(gap)
         label = "Coles" if name == "coles" else "Woolworths"
         log(f"{label}...")
         stores[name] = run_store(name, client, items, prev_stores.get(name))

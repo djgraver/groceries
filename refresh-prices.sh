@@ -24,7 +24,7 @@ if [ ! -x .venv/bin/python ]; then
 fi
 .venv/bin/python -c "import curl_cffi" 2>/dev/null || PIP_DISABLE_PIP_VERSION_CHECK=1 .venv/bin/pip install -q curl_cffi
 
-echo "Fetching prices (a minute or two)..."
+echo "Fetching prices slowly on purpose (roughly 4 minutes per store for 14 items)..."
 status=0
 .venv/bin/python scripts/fetch_prices.py "$@" || status=$?
 if [ "$status" -eq 3 ]; then

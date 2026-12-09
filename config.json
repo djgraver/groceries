@@ -12,5 +12,24 @@
     "storeId": null,
     "_storeIdHelp": "Optional. Woolworths store number for Northgate. If null the fetcher looks up the nearest store to the postcode."
   },
-  "timezone": "Australia/Hobart"
+  "timezone": "Australia/Hobart",
+  "pacing": {
+    "_help": "Seconds. Random wait between searches, an extra long pause every few items, a gap between stores, and waits before retrying a failed request.",
+    "minDelay": 5,
+    "maxDelay": 15,
+    "longPauseEvery": 5,
+    "longPause": [
+      20,
+      45
+    ],
+    "betweenStores": [
+      30,
+      90
+    ],
+    "retryWaits": [
+      60,
+      180,
+      300
+    ]
+  }
 }
