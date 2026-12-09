@@ -21,6 +21,7 @@ import csv
 import datetime as dt
 import json
 import os
+import random
 import re
 import sys
 import time
@@ -45,8 +46,78 @@ except ImportError:  # pragma: no cover
     IMPERSONATE = {}
 
 
+DEBUG = bool(os.environ.get("DEBUG")) or "--debug" in sys.argv
+CACHE = ROOT / ".cache"
+
+
 def log(*a):
     print(*a, file=sys.stderr, flush=True)
+
+
+def debug(*a):
+    if DEBUG:
+        log(*a)
+
+
+class StoreUnavailable(Exception):
+    """A store can't be reached right now; message is shown to the person as is."""
+
+
+def describe(e: Exception) -> str:
+    if isinstance(e, StoreUnavailable):
+        return str(e)
+    text = str(e)
+    if "timed out" in text.lower() or "timeout" in type(e).__name__.lower():
+        return "timed out"
+    if "resolve" in text.lower() or "connect" in text.lower():
+        return "couldn't connect (internet down?)"
+    return f"{type(e).__name__}: {text[:150]}"
+
+
+def request_with_retry(label: str, fn, ok=lambda r: r.status_code == 200, waits=(0, 15, 45)):
+    """Call fn() until ok(response). Retries server errors, rate limits and bot checks with backoff."""
+    last = None
+    for i, wait in enumerate(waits):
+        if wait:
+            log(f"  {label}: {last}, trying again in {wait}s...")
+            time.sleep(wait)
+        try:
+            r = fn()
+        except Exception as e:  # noqa: BLE001
+            last = describe(e)
+            continue
+        if ok(r):
+            return r
+        code = r.status_code
+        last = {503: "site unavailable (503)", 502: "site error (502)", 504: "site timed out (504)",
+                429: "too many requests (429)", 403: "blocked (403)"}.get(code, f"HTTP {code}")
+        if code == 200:
+            last = "bot check page"
+        if code in (400, 401, 404):
+            break  # retrying won't help
+    raise StoreUnavailable(last or "no response")
+
+
+def load_cookies(session, store: str):
+    try:
+        for c in json.loads((CACHE / f"{store}-cookies.json").read_text()):
+            session.cookies.set(c["name"], c["value"], domain=c.get("domain"), path=c.get("path") or "/")
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def save_cookies(session, store: str):
+    try:
+        jar = getattr(session.cookies, "jar", session.cookies)
+        data = [{"name": c.name, "value": c.value, "domain": c.domain, "path": c.path} for c in jar]
+        CACHE.mkdir(exist_ok=True)
+        (CACHE / f"{store}-cookies.json").write_text(json.dumps(data))
+    except Exception as e:  # noqa: BLE001
+        debug("cookie save failed:", e)
+
+
+def pause():
+    time.sleep(random.uniform(1.5, 3.0))  # gentle pacing so the stores' bot filters don't trip
 
 
 def new_session():
@@ -129,19 +200,18 @@ class Coles:
         self.seen_store_ids = set()
 
     def start(self):
-        r = self.s.get(self.BASE + "/", timeout=30)
-        m = re.search(r'"buildId"\s*:\s*"([^"]+)"', r.text)
-        if r.status_code != 200 or not m:
-            raise RuntimeError(f"Coles homepage blocked or changed (HTTP {r.status_code}, no buildId); "
-                               "probably bot protection")
-        self.build_id = m.group(1)
+        load_cookies(self.s, "coles")
+        r = request_with_retry("Coles", lambda: self.s.get(self.BASE + "/", timeout=30),
+                               ok=lambda r: r.status_code == 200 and '"buildId"' in r.text)
+        self.build_id = re.search(r'"buildId"\s*:\s*"([^"]+)"', r.text).group(1)
+        save_cookies(self.s, "coles")
         if not self.store_id:
             self.store_id = self.find_store()
         if self.store_id:
             # Coles' site keeps the chosen store in a cookie; spelling varies, so set both (best effort).
             for name in ("fulfillmentStoreId", "fulfilmentStoreId"):
                 self.s.cookies.set(name, str(self.store_id), domain=".coles.com.au")
-        log(f"Coles buildId {self.build_id}, store {self.store_id or 'default'}")
+        debug(f"Coles buildId {self.build_id}, store {self.store_id or 'default'}")
 
     def find_store(self) -> str | None:
         """Coles store pages end in the store number, e.g. /find-stores/coles/tas/northgate-1234."""
@@ -151,24 +221,23 @@ class Coles:
             try:
                 html = self.s.get(url, timeout=30).text
             except Exception as e:  # noqa: BLE001
-                log("Coles store lookup failed:", e)
+                debug("Coles store lookup failed:", e)
                 continue
             links = set(re.findall(r'/find-stores/coles/[a-z]+/([a-z0-9-]+?)-(\d{2,5})(?=["/?#])', html))
             for words in (want, "glenorchy"):
                 for slug_, num in sorted(links):
                     if words and words.split()[0] in slug_:
-                        log(f"Coles store found: {slug_} = {num}")
+                        debug(f"Coles store found: {slug_} = {num}")
                         self.store_name = "Coles " + slug_.replace("-", " ").title()
                         return num
-            log(f"Coles store lookup: {len(links)} store links on {url}, no match for {want!r}")
+            debug(f"Coles store lookup: {len(links)} store links on {url}, no match for {want!r}")
         return None
 
     def search(self, term: str) -> list[dict]:
         url = f"{self.BASE}/_next/data/{self.build_id}/en/search/products.json"
-        r = self.s.get(url, params={"q": term}, timeout=30,
-                       headers={"Accept": "application/json", "x-nextjs-data": "1"})
-        if r.status_code != 200:
-            raise RuntimeError(f"Coles search HTTP {r.status_code}")
+        r = request_with_retry("Coles search", lambda: self.s.get(
+            url, params={"q": term}, timeout=30, headers={"Accept": "application/json", "x-nextjs-data": "1"}),
+            ok=lambda r: r.status_code == 200 and r.text.lstrip().startswith("{"), waits=(0, 10))
         data = r.json()
         self.seen_store_ids.update(str(v) for v in find_keys(data, re.compile(r"store_?id", re.I)))
         results = (data.get("pageProps", {}).get("searchResults", {}) or {}).get("results", []) or []
@@ -224,9 +293,9 @@ class Woolworths:
         self.store_name = cfg.get("storeName")
 
     def start(self):
-        r = self.s.get(self.BASE + "/", timeout=30)
-        if r.status_code != 200:
-            raise RuntimeError(f"Woolworths homepage HTTP {r.status_code}; site down or blocking")
+        load_cookies(self.s, "woolworths")
+        request_with_retry("Woolworths", lambda: self.s.get(self.BASE + "/", timeout=30))
+        save_cookies(self.s, "woolworths")
         if not self.store_id:
             try:
                 r = self.s.get(self.BASE + "/apis/ui/StoreLocator/Stores", timeout=30,
@@ -240,8 +309,8 @@ class Woolworths:
                     self.store_id = str(pick.get("StoreNo"))
                     self.store_name = f"Woolworths {pick.get('Name')}"
             except Exception as e:  # noqa: BLE001
-                log("Woolworths store lookup failed:", e)
-        log(f"Woolworths store {self.store_id or 'default'} {self.store_name}")
+                debug("Woolworths store lookup failed:", e)
+        debug(f"Woolworths store {self.store_id or 'default'} {self.store_name}")
 
     def _convert(self, p: dict) -> dict:
         now, was = to_float(p.get("Price")), to_float(p.get("WasPrice"))
@@ -264,11 +333,10 @@ class Woolworths:
     def search(self, term: str) -> list[dict]:
         body = {"SearchTerm": term, "PageSize": 24, "PageNumber": 1, "SortType": "TraderRelevance",
                 "IsSpecial": False, "Filters": [], "Location": f"/shop/search/products?searchTerm={term}"}
-        r = self.s.post(self.BASE + "/apis/ui/Search/products", json=body, timeout=30,
-                        headers={"Accept": "application/json", "Content-Type": "application/json",
-                                 "Origin": self.BASE, "Referer": self.BASE + "/"})
-        if r.status_code != 200:
-            raise RuntimeError(f"Woolworths search HTTP {r.status_code}")
+        r = request_with_retry("Woolworths search", lambda: self.s.post(
+            self.BASE + "/apis/ui/Search/products", json=body, timeout=30,
+            headers={"Accept": "application/json", "Content-Type": "application/json",
+                     "Origin": self.BASE, "Referer": self.BASE + "/"}), waits=(0, 10))
         out = []
         for group in r.json().get("Products") or []:
             for p in group.get("Products") or ([group] if group.get("Stockcode") else []):
@@ -336,21 +404,22 @@ def run_store(name: str, client, items: list[dict], previous: dict) -> dict:
                     result["items"][it["key"]] = prod
             except Exception as e:  # noqa: BLE001
                 failures += 1
-                log(f"{name}: {it['name']}: {e}")
+                log(f"  {it['name']}: skipped ({describe(e)})")
+                debug(traceback.format_exc())
                 if failures >= 3 and not result["items"]:
-                    raise RuntimeError(f"{name} searches failing: {e}") from e
-            time.sleep(1.0)  # be polite
+                    raise StoreUnavailable(f"searches failing ({describe(e)})") from e
+            pause()
         if getattr(client, "seen_store_ids", None):
             result["storeIdsInResponses"] = sorted(client.seen_store_ids)[:10]
-            log(f"{name}: store ids seen in responses: {result['storeIdsInResponses']}")
+            debug(f"{name}: store ids seen in responses: {result['storeIdsInResponses']}")
         result["storeName"] = getattr(client, "store_name", None) or result["storeName"]
         result["ok"] = bool(result["items"]) or not items
         result["fetchedAt"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
         if not result["ok"]:
             result["error"] = "No products returned"
     except Exception as e:  # noqa: BLE001
-        log(traceback.format_exc())
-        result["error"] = str(e)[:300]
+        debug(traceback.format_exc())
+        result["error"] = describe(e)[:300]
     if not result["ok"] and previous:
         # keep last good data, flagged as stale
         kept = dict(previous)
@@ -375,7 +444,7 @@ def update_history(history: dict, week: str, stores: dict) -> dict:
 
 
 def main(argv: list[str]) -> int:
-    only = set(a.lower() for a in argv[1:])  # e.g. "coles" to fetch just one store
+    only = set(a.lower() for a in argv[1:] if not a.startswith("-"))  # e.g. "coles" to fetch just one store
     cfg = read_json(CONFIG, {})
     items = load_items()
     prev = read_json(PRICES, {})
@@ -385,16 +454,25 @@ def main(argv: list[str]) -> int:
     week = specials_week_start(now).isoformat()
 
     stores = {}
+    fresh = False
     for name in ("coles", "woolworths"):
         if only and name not in only:
             stores[name] = prev_stores.get(name, {"ok": False, "error": "Not fetched yet", "items": {}})
             continue
         client = Coles(cfg.get("coles", {})) if name == "coles" else \
             Woolworths(cfg.get("woolworths", {}), cfg.get("postcode", "7009"))
+        label = "Coles" if name == "coles" else "Woolworths"
+        log(f"{label}...")
         stores[name] = run_store(name, client, items, prev_stores.get(name))
-        log(f"{name}: ok={stores[name].get('ok')} items={len(stores[name].get('items', {}))} "
-            f"error={stores[name].get('error')}")
+        st = stores[name]
+        if st.get("ok"):
+            log(f"  OK: {len(st['items'])} of {len(items)} items" + (f" (store {st.get('storeId')})" if st.get("storeId") else " (default online prices)"))
+        else:
+            log(f"  Not updated: {st.get('error')}." + (" Keeping the last prices." if st.get("items") else ""))
+        fresh = fresh or bool(st.get("ok"))
 
+    if not fresh:
+        return 3
     history = update_history(read_json(HISTORY, {}), week, stores)
     out = {
         "generatedAt": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
@@ -407,8 +485,8 @@ def main(argv: list[str]) -> int:
     PRICES.parent.mkdir(exist_ok=True)
     PRICES.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n")
     HISTORY.write_text(json.dumps(history, indent=1, sort_keys=True) + "\n")
-    # Exit 0 even if a store failed: the page shows the error and keeps old data.
-    return 0
+    # 0 = at least one store updated; 3 = nothing new (caller shouldn't commit)
+    return 0 if fresh else 3
 
 
 if __name__ == "__main__":
