@@ -85,7 +85,7 @@ function filtered() {
 function cell(p, isBest) {
   if (!p || p.price == null) return `<td class="none">${p?.reason ? esc(p.reason) : "Not found"}</td>`;
   const badges = [
-    p.halfPrice ? `<span class="badge b-half">½ price</span>` : p.onSpecial ? `<span class="badge b-spec">Special</span>` : "",
+    p.halfPrice ? `<span class="badge b-half">½ price</span>` : p.onSpecial ? `<span class="badge b-spec">Special</span>` : p.label ? `<span class="badge b-dd" title="Store's long-running low price, not a weekly special">${esc(p.label)}</span>` : "",
     p.estimate ? `<span class="badge b-est" title="${esc(p.reason)}">est.</span>` : "",
   ].join("");
   return `<td class="${isBest ? "best" : ""}">

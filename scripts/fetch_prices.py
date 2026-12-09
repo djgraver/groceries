@@ -98,6 +98,23 @@ def pick_best(results: list[dict], term: str, pinned: str | None) -> dict | None
     return best
 
 
+def find_keys(obj, pattern, depth=0, found=None):
+    """Values of keys matching pattern anywhere in a JSON object (to check which store answered)."""
+    found = [] if found is None else found
+    if depth > 6 or len(found) > 20:
+        return found
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if pattern.search(k) and isinstance(v, (str, int)):
+                found.append(v)
+            else:
+                find_keys(v, pattern, depth + 1, found)
+    elif isinstance(obj, list):
+        for v in obj[:5]:
+            find_keys(v, pattern, depth + 1, found)
+    return found
+
+
 # --------------------------------------------------------------------------- Coles
 
 class Coles:
@@ -108,6 +125,8 @@ class Coles:
         self.s = new_session()
         self.build_id = None
         self.store_id = cfg.get("storeId")
+        self.store_name = cfg.get("storeName")
+        self.seen_store_ids = set()
 
     def start(self):
         r = self.s.get(self.BASE + "/", timeout=30)
@@ -116,10 +135,33 @@ class Coles:
             raise RuntimeError(f"Coles homepage blocked or changed (HTTP {r.status_code}, no buildId); "
                                "probably bot protection")
         self.build_id = m.group(1)
+        if not self.store_id:
+            self.store_id = self.find_store()
         if self.store_id:
-            # Coles' site keeps the chosen store in this cookie (best effort).
-            self.s.cookies.set("fulfillmentStoreId", str(self.store_id), domain=".coles.com.au")
+            # Coles' site keeps the chosen store in a cookie; spelling varies, so set both (best effort).
+            for name in ("fulfillmentStoreId", "fulfilmentStoreId"):
+                self.s.cookies.set(name, str(self.store_id), domain=".coles.com.au")
         log(f"Coles buildId {self.build_id}, store {self.store_id or 'default'}")
+
+    def find_store(self) -> str | None:
+        """Coles store pages end in the store number, e.g. /find-stores/coles/tas/northgate-1234."""
+        want = (self.cfg.get("storeName") or "Coles Northgate").lower().replace("coles", "").strip()
+        state = (self.cfg.get("state") or "tas").lower()
+        for url in (f"{self.BASE}/find-stores/coles/{state}", f"{self.BASE}/find-stores"):
+            try:
+                html = self.s.get(url, timeout=30).text
+            except Exception as e:  # noqa: BLE001
+                log("Coles store lookup failed:", e)
+                continue
+            links = set(re.findall(r'/find-stores/coles/[a-z]+/([a-z0-9-]+?)-(\d{2,5})(?=["/?#])', html))
+            for words in (want, "glenorchy"):
+                for slug_, num in sorted(links):
+                    if words and words.split()[0] in slug_:
+                        log(f"Coles store found: {slug_} = {num}")
+                        self.store_name = "Coles " + slug_.replace("-", " ").title()
+                        return num
+            log(f"Coles store lookup: {len(links)} store links on {url}, no match for {want!r}")
+        return None
 
     def search(self, term: str) -> list[dict]:
         url = f"{self.BASE}/_next/data/{self.build_id}/en/search/products.json"
@@ -128,6 +170,7 @@ class Coles:
         if r.status_code != 200:
             raise RuntimeError(f"Coles search HTTP {r.status_code}")
         data = r.json()
+        self.seen_store_ids.update(str(v) for v in find_keys(data, re.compile(r"store_?id", re.I)))
         results = (data.get("pageProps", {}).get("searchResults", {}) or {}).get("results", []) or []
         out = []
         for p in results:
@@ -137,21 +180,32 @@ class Coles:
             now, was = to_float(pr.get("now")), to_float(pr.get("was"))
             unit = pr.get("comparable") or ((pr.get("unit") or {}).get("price") and
                                             f"${pr['unit']['price']} / {pr['unit'].get('ofMeasureQuantity', '')}{pr['unit'].get('ofMeasureUnits', '')}")
-            promo = pr.get("promotionType") or pr.get("specialType") or ""
+            promo = str(pr.get("promotionType") or pr.get("specialType") or "")
             offer = pr.get("offerDescription") or pr.get("promotionDescription") or ""
             multi = pr.get("multiBuyPromotion") or None
-            on_special = bool((was and now and was > now) or promo or multi)
-            half = bool(was and now and now <= was * 0.51 + 0.01)
+            # A real special has a was-price or a multi-buy deal. Down Down / Every Day
+            # labels without a was-price are just the normal price, so not a special.
+            discounted = bool(was and now and was > now)
+            on_special = bool(discounted or multi or re.search(r"\bfor \$|\bany \d", offer, re.I))
+            half = bool(discounted and now <= was * 0.51 + 0.01)
+            label = None
+            if re.search(r"down", promo, re.I):
+                label = "Down Down"
+            elif re.search(r"every", promo, re.I):
+                label = "Every Day"
             name = " ".join(x for x in [p.get("brand"), p.get("name"), p.get("size")] if x)
             out.append({
                 "id": str(p.get("id")),
                 "brand": p.get("brand"), "name": p.get("name"), "size": p.get("size"),
                 "title": name,
-                "price": now, "was": was if was and now and was > now else None,
+                "price": now, "was": was if discounted else None,
                 "unitPrice": unit or None,
-                "onSpecial": on_special, "halfPrice": half,
+                "onSpecial": on_special, "halfPrice": half, "label": label,
                 "offer": offer or (multi and multi.get("description")) or None,
                 "available": p.get("availability", True),
+                "raw": {k: pr.get(k) for k in ("promotionType", "specialType", "onlineSpecial",
+                                                 "offerDescription", "promotionDescription",
+                                                 "priceDescription", "saveAmount") if pr.get(k) not in (None, "", False)},
                 "url": f"{self.BASE}/product/{slug(name)}-{p.get('id')}",
             })
         return out
@@ -286,6 +340,10 @@ def run_store(name: str, client, items: list[dict], previous: dict) -> dict:
                 if failures >= 3 and not result["items"]:
                     raise RuntimeError(f"{name} searches failing: {e}") from e
             time.sleep(1.0)  # be polite
+        if getattr(client, "seen_store_ids", None):
+            result["storeIdsInResponses"] = sorted(client.seen_store_ids)[:10]
+            log(f"{name}: store ids seen in responses: {result['storeIdsInResponses']}")
+        result["storeName"] = getattr(client, "store_name", None) or result["storeName"]
         result["ok"] = bool(result["items"]) or not items
         result["fetchedAt"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
         if not result["ok"]:
