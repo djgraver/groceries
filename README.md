@@ -13,7 +13,10 @@ for this week's specials and an estimate for next week.
    Git needs to be signed in to GitHub so it can push; the first push will ask.
 
 ## Refreshing prices
-Double-click **`Refresh prices (Windows).bat`** or **`Refresh prices (Mac).command`** in that folder.
+**Linux:** run `./refresh-prices.sh` in the repo folder (add `coles` or `woolworths` to fetch just one).
+The first run makes a private Python environment in `.venv` (needs `python3-venv` on Debian/Ubuntu).
+
+**Windows / Mac:** double-click **`Refresh prices (Windows).bat`** or **`Refresh prices (Mac).command`**.
 It pulls the latest item list, fetches prices from both stores over your home connection (about a minute
 for a short list), pushes them to GitHub and opens the page. On a Mac, the first time you may need to
 right-click → Open to get past the "unidentified developer" warning.
