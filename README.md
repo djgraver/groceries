@@ -10,7 +10,10 @@ for this week's specials and an estimate for next week.
    (Windows: https://git-scm.com and https://www.python.org, tick "Add Python to PATH"; Mac: run
    `xcode-select --install` in Terminal for Git, and Python from python.org).
 3. Get a copy of this repo: `git clone https://github.com/djgraver/groceries` (GitHub Desktop works too).
-   Git needs to be signed in to GitHub so it can push; the first push will ask.
+   Git needs to know who you are and be able to push to GitHub:
+   * `git config --global user.name "Your Name"` and `git config --global user.email "you@example.com"`
+   * push access: clone with SSH (`git@github.com:djgraver/groceries.git`) if you have an SSH key on
+     GitHub, or sign in with `gh auth login` / a personal access token when the first push asks.
 
 ## Refreshing prices
 **Linux:** run `./refresh-prices.sh` in the repo folder (add `coles` or `woolworths` to fetch just one).
