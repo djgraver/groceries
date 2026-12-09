@@ -1,14 +1,9 @@
 name: Fetch prices
 
 on:
-  schedule:
-    # 19:15 UTC = 6:15am Hobart in summer (5:15am in winter), daily.
-    # Specials change on Wednesdays; daily runs pick up mid-week changes too.
-    - cron: "15 19 * * *"
+  # Manual only: both stores block GitHub's servers, so prices are normally refreshed
+  # from home with the "Refresh prices" launcher. Kept for use with a SCRAPE_PROXY secret.
   workflow_dispatch: {}
-  push:
-    branches: [main]
-    paths: ["items.csv", "config.json", "scripts/fetch_prices.py"]
 
 permissions:
   contents: write

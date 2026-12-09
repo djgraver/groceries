@@ -148,23 +148,21 @@
  "stores": {
   "coles": {
    "ok": false,
-   "error": "Coles homepage blocked or changed (HTTP 200, no buildId); probably bot protection",
+   "error": "No prices yet: run Refresh prices on your computer",
    "items": {},
    "fetchedAt": null,
    "storeId": null,
    "storeName": "Coles Northgate",
-   "stale": true,
-   "lastAttempt": "2026-12-09T01:36:36+00:00"
+   "stale": false
   },
   "woolworths": {
    "ok": false,
-   "error": "Woolworths homepage HTTP 503; site down or blocking",
+   "error": "No prices yet: run Refresh prices on your computer",
    "items": {},
    "fetchedAt": null,
    "storeId": null,
    "storeName": "Woolworths Northgate",
-   "stale": true,
-   "lastAttempt": "2026-12-09T01:36:36+00:00"
+   "stale": false
   }
  }
 }

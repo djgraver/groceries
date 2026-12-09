@@ -9,7 +9,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const money = (n) => (n == null ? "–" : "$" + n.toFixed(2));
 
 $("#editLink").href = `https://github.com/${REPO}/edit/main/items.csv`;
-$("#runLink").href = `https://github.com/${REPO}/actions/workflows/fetch-prices.yml`;
+$("#runLink").href = `https://github.com/${REPO}#refreshing-prices`;
 
 // ---------- estimates for next week ----------
 // Uses weekly history: {itemKey: {store: {"YYYY-MM-DD": {price, was, special, half}}}}
@@ -145,7 +145,7 @@ function renderStatus() {
   for (const [s, label] of Object.entries(STORES)) {
     const st = DATA.stores[s] || {};
     if (st.ok) parts.push(`${label}: updated ${fmt(st.fetchedAt)}`);
-    else parts.push(`<span class="err">${label}: ${st.stale ? `couldn't refresh, showing prices from ${fmt(st.fetchedAt)}` : "no prices yet"}${st.error ? ` (${esc(st.error.slice(0, 120))})` : ""}</span>`);
+    else parts.push(`<span class="err">${label}: ${st.stale ? `couldn't refresh, showing prices from ${fmt(st.fetchedAt)}${st.error ? ` (${esc(st.error.slice(0, 120))})` : ""}` : esc(st.error || "no prices yet")}</span>`);
   }
   $("#status").innerHTML = parts.join(" · ");
 }
