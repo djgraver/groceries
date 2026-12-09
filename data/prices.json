@@ -1,0 +1,166 @@
+{
+ "generatedAt": "2026-12-09T01:34:10+00:00",
+ "weekStart": "2026-12-09",
+ "weekEnd": "2026-12-15",
+ "postcode": "7009",
+ "items": [
+  {
+   "key": "full-cream-milk-2l",
+   "name": "Full cream milk 2L",
+   "category": "Dairy",
+   "frequency": "usual",
+   "search": "full cream milk 2l",
+   "colesId": null,
+   "woolworthsId": null,
+   "notes": "Placeholder: replace with your real list"
+  },
+  {
+   "key": "butter-250g",
+   "name": "Butter 250g",
+   "category": "Dairy",
+   "frequency": "usual",
+   "search": "butter 250g",
+   "colesId": null,
+   "woolworthsId": null,
+   "notes": ""
+  },
+  {
+   "key": "tasty-cheese-block-500g",
+   "name": "Tasty cheese block 500g",
+   "category": "Dairy",
+   "frequency": "usual",
+   "search": "tasty cheese block 500g",
+   "colesId": null,
+   "woolworthsId": null,
+   "notes": ""
+  },
+  {
+   "key": "free-range-eggs-12-pack",
+   "name": "Free range eggs 12 pack",
+   "category": "Dairy",
+   "frequency": "usual",
+   "search": "free range eggs 12 pack",
+   "colesId": null,
+   "woolworthsId": null,
+   "notes": ""
+  },
+  {
+   "key": "white-bread-loaf",
+   "name": "White bread loaf",
+   "category": "Bakery",
+   "frequency": "usual",
+   "search": "white sandwich bread 650g",
+   "colesId": null,
+   "woolworthsId": null,
+   "notes": ""
+  },
+  {
+   "key": "bananas",
+   "name": "Bananas",
+   "category": "Fruit & veg",
+   "frequency": "usual",
+   "search": "bananas",
+   "colesId": null,
+   "woolworthsId": null,
+   "notes": ""
+  },
+  {
+   "key": "chicken-breast-fillets",
+   "name": "Chicken breast fillets",
+   "category": "Meat",
+   "frequency": "usual",
+   "search": "chicken breast fillets",
+   "colesId": null,
+   "woolworthsId": null,
+   "notes": ""
+  },
+  {
+   "key": "weet-bix-1-2kg",
+   "name": "Weet-Bix 1.2kg",
+   "category": "Pantry",
+   "frequency": "usual",
+   "search": "weet-bix 1.2kg",
+   "colesId": null,
+   "woolworthsId": null,
+   "notes": ""
+  },
+  {
+   "key": "instant-coffee-200g",
+   "name": "Instant coffee 200g",
+   "category": "Pantry",
+   "frequency": "sometimes",
+   "search": "instant coffee 200g",
+   "colesId": null,
+   "woolworthsId": null,
+   "notes": ""
+  },
+  {
+   "key": "olive-oil-1l",
+   "name": "Olive oil 1L",
+   "category": "Pantry",
+   "frequency": "sometimes",
+   "search": "extra virgin olive oil 1l",
+   "colesId": null,
+   "woolworthsId": null,
+   "notes": ""
+  },
+  {
+   "key": "toilet-paper-24-pack",
+   "name": "Toilet paper 24 pack",
+   "category": "Household",
+   "frequency": "usual",
+   "search": "toilet paper 24 pack",
+   "colesId": null,
+   "woolworthsId": null,
+   "notes": ""
+  },
+  {
+   "key": "dishwasher-tablets",
+   "name": "Dishwasher tablets",
+   "category": "Household",
+   "frequency": "sometimes",
+   "search": "dishwasher tablets",
+   "colesId": null,
+   "woolworthsId": null,
+   "notes": ""
+  },
+  {
+   "key": "laundry-liquid-2l",
+   "name": "Laundry liquid 2L",
+   "category": "Household",
+   "frequency": "sometimes",
+   "search": "laundry liquid 2l",
+   "colesId": null,
+   "woolworthsId": null,
+   "notes": ""
+  },
+  {
+   "key": "cola-1-25l",
+   "name": "Cola 1.25L",
+   "category": "Drinks",
+   "frequency": "sometimes",
+   "search": "coca-cola 1.25l",
+   "colesId": null,
+   "woolworthsId": null,
+   "notes": ""
+  }
+ ],
+ "stores": {
+  "coles": {
+   "ok": false,
+   "error": "Waiting for the first automatic fetch",
+   "items": {},
+   "fetchedAt": null,
+   "storeId": null,
+   "storeName": "Coles Northgate"
+  },
+  "woolworths": {
+   "ok": false,
+   "error": "Waiting for the first automatic fetch",
+   "items": {},
+   "fetchedAt": null,
+   "storeId": null,
+   "storeName": "Woolworths Northgate"
+  }
+ }
+}

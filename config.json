@@ -1,0 +1,16 @@
+{
+  "postcode": "7009",
+  "suburb": "Glenorchy",
+  "state": "TAS",
+  "coles": {
+    "storeName": "Coles Northgate",
+    "storeId": null,
+    "_storeIdHelp": "Optional. Coles store number for Northgate. If null the fetcher tries to look it up; failing that it uses Coles' default online prices."
+  },
+  "woolworths": {
+    "storeName": "Woolworths Northgate",
+    "storeId": null,
+    "_storeIdHelp": "Optional. Woolworths store number for Northgate. If null the fetcher looks up the nearest store to the postcode."
+  },
+  "timezone": "Australia/Hobart"
+}

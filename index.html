@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coles vs Woolies specials · Northgate</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Coles vs Woolies <span class="sub">Northgate, Glenorchy 7009</span></h1>
+  <div id="status" class="status">Loading prices…</div>
+</header>
+
+<section class="controls">
+  <div class="seg" id="week">
+    <button data-v="now" class="on">This week</button>
+    <button data-v="next">Next week (estimate)</button>
+  </div>
+  <div class="seg" id="view">
+    <button data-v="compare" class="on">Compare</button>
+    <button data-v="split">Split shop</button>
+    <button data-v="coles">Coles only</button>
+    <button data-v="woolworths">Woolies only</button>
+  </div>
+  <div class="row">
+    <input id="q" type="search" placeholder="Search items">
+    <select id="cat"><option value="">All categories</option></select>
+    <select id="freq">
+      <option value="">Usual + sometimes</option>
+      <option value="usual">Usual buys</option>
+      <option value="sometimes">Sometimes buys</option>
+    </select>
+    <select id="sort">
+      <option value="saving">Sort: biggest saving</option>
+      <option value="diff">Sort: biggest price gap</option>
+      <option value="name">Sort: name</option>
+      <option value="category">Sort: category</option>
+      <option value="price">Sort: cheapest price</option>
+    </select>
+    <label class="chk"><input id="special" type="checkbox"> On special only</label>
+  </div>
+</section>
+
+<div id="nextNote" class="note" hidden>
+  Next week's prices are <b>estimates</b> from each item's past special pattern (the stores mostly rotate
+  half-price deals every few weeks). They get better as weekly history builds up. Real next-week specials:
+  <a href="https://www.coles.com.au/catalogues" target="_blank" rel="noopener">Coles catalogue</a> ·
+  <a href="https://www.woolworths.com.au/shop/catalogue" target="_blank" rel="noopener">Woolworths catalogue</a>
+  (both usually preview the next week from about Monday/Tuesday).
+</div>
+
+<main id="out"></main>
+
+<footer>
+  <p>Prices come from the stores' websites (online prices, which usually match in-store but not always),
+  fetched automatically each morning. Matches are by search, so check the product name. To pin an exact
+  product, add its id to <code>items.csv</code>.
+  <a id="editLink" href="#">Edit item list</a> ·
+  <a id="runLink" href="#">Refresh prices now</a></p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+name: Fetch prices
+
+on:
+  schedule:
+    # 19:15 UTC = 6:15am Hobart in summer (5:15am in winter), daily.
+    # Specials change on Wednesdays; daily runs pick up mid-week changes too.
+    - cron: "15 19 * * *"
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: ["items.csv", "config.json", "scripts/fetch_prices.py"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-prices
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install curl_cffi
+      - name: Fetch Coles and Woolworths prices
+        env:
+          # Optional repo secret: an Australian residential proxy, if the stores block GitHub's IPs
+          SCRAPE_PROXY: ${{ secrets.SCRAPE_PROXY }}
+        run: python scripts/fetch_prices.py
+      - name: Commit updated data
+        run: |
+          git config user.name "price-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Update prices $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase origin main
+          git push
