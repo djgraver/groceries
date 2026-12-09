@@ -1,1 +1,142 @@
-{}
+{
+ "bananas": {
+  "coles": {
+   "2026-12-09": {
+    "half": false,
+    "price": 0.68,
+    "special": false,
+    "was": null
+   }
+  }
+ },
+ "butter-250g": {
+  "coles": {
+   "2026-12-09": {
+    "half": false,
+    "price": 4.5,
+    "special": false,
+    "was": null
+   }
+  }
+ },
+ "chicken-breast-fillets": {
+  "coles": {
+   "2026-12-09": {
+    "half": false,
+    "price": 15.4,
+    "special": true,
+    "was": null
+   }
+  }
+ },
+ "cola-1-25l": {
+  "coles": {
+   "2026-12-09": {
+    "half": false,
+    "price": 4.5,
+    "special": true,
+    "was": null
+   }
+  }
+ },
+ "dishwasher-tablets": {
+  "coles": {
+   "2026-12-09": {
+    "half": false,
+    "price": 5.5,
+    "special": true,
+    "was": null
+   }
+  }
+ },
+ "free-range-eggs-12-pack": {
+  "coles": {
+   "2026-12-09": {
+    "half": false,
+    "price": 7.4,
+    "special": false,
+    "was": null
+   }
+  }
+ },
+ "full-cream-milk-2l": {
+  "coles": {
+   "2026-12-09": {
+    "half": false,
+    "price": 3.4,
+    "special": true,
+    "was": null
+   }
+  }
+ },
+ "instant-coffee-200g": {
+  "coles": {
+   "2026-12-09": {
+    "half": false,
+    "price": 13.8,
+    "special": true,
+    "was": 23.0
+   }
+  }
+ },
+ "laundry-liquid-2l": {
+  "coles": {
+   "2026-12-09": {
+    "half": true,
+    "price": 14.5,
+    "special": true,
+    "was": 29.0
+   }
+  }
+ },
+ "olive-oil-1l": {
+  "coles": {
+   "2026-12-09": {
+    "half": false,
+    "price": 16.0,
+    "special": true,
+    "was": 27.0
+   }
+  }
+ },
+ "tasty-cheese-block-500g": {
+  "coles": {
+   "2026-12-09": {
+    "half": false,
+    "price": 6.6,
+    "special": true,
+    "was": null
+   }
+  }
+ },
+ "toilet-paper-24-pack": {
+  "coles": {
+   "2026-12-09": {
+    "half": false,
+    "price": 13.0,
+    "special": false,
+    "was": null
+   }
+  }
+ },
+ "weet-bix-1-2kg": {
+  "coles": {
+   "2026-12-09": {
+    "half": false,
+    "price": 7.0,
+    "special": true,
+    "was": null
+   }
+  }
+ },
+ "white-bread-loaf": {
+  "coles": {
+   "2026-12-09": {
+    "half": false,
+    "price": 2.5,
+    "special": true,
+    "was": null
+   }
+  }
+ }
+}
