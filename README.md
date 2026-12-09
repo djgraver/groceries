@@ -30,9 +30,13 @@ Saving the file re-runs the price fetch automatically.
 * `scripts/fetch_prices.py` calls the same JSON endpoints the stores' websites use. There is no public
   API, so it can break when either site changes, and both use bot protection that may block GitHub's
   servers. If a store fails, the page keeps that store's last good prices and shows a warning.
-* If a store keeps getting blocked: add an Australian residential proxy URL as a repo secret named
-  `SCRAPE_PROXY`, or run the script from home (`pip install curl_cffi && python scripts/fetch_prices.py`,
-  then commit `data/`).
+* **First test run (9 Dec 2026): both stores blocked GitHub's servers** (Coles served its bot check page,
+  Woolworths returned 503, possibly its current outage). Two ways round it:
+  * Run it from home, where a normal Australian internet connection usually gets through:
+    `scripts/update-from-home.sh` (Mac/Linux, schedule with cron) or `scripts/update-from-home.ps1`
+    (Windows, schedule with Task Scheduler). It fetches and pushes the data; the page updates itself.
+  * Or add an Australian residential proxy URL (paid service) as a repo secret named `SCRAPE_PROXY`,
+    and the daily GitHub run will use it.
 * Prices are the stores' online prices. Tasmanian in-store prices are usually the same but not always.
 * Next week: neither store publishes next week's prices through their site data, so "Next week" is an
   estimate from each item's weekly special history (`data/history.json`), clearly marked "est.".
