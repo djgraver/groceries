@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-09T01:34:10+00:00",
+ "generatedAt": "2026-12-09T01:36:36+00:00",
  "weekStart": "2026-12-09",
  "weekEnd": "2026-12-15",
  "postcode": "7009",
@@ -148,19 +148,23 @@
  "stores": {
   "coles": {
    "ok": false,
-   "error": "Waiting for the first automatic fetch",
+   "error": "Coles homepage blocked or changed (HTTP 200, no buildId); probably bot protection",
    "items": {},
    "fetchedAt": null,
    "storeId": null,
-   "storeName": "Coles Northgate"
+   "storeName": "Coles Northgate",
+   "stale": true,
+   "lastAttempt": "2026-12-09T01:36:36+00:00"
   },
   "woolworths": {
    "ok": false,
-   "error": "Waiting for the first automatic fetch",
+   "error": "Woolworths homepage HTTP 503; site down or blocking",
    "items": {},
    "fetchedAt": null,
    "storeId": null,
-   "storeName": "Woolworths Northgate"
+   "storeName": "Woolworths Northgate",
+   "stale": true,
+   "lastAttempt": "2026-12-09T01:36:36+00:00"
   }
  }
 }
